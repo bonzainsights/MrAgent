@@ -1,0 +1,74 @@
+[project]
+name = "mragent"
+version = "0.1.0"
+description = "Lightweight terminal AI coding agent — your AI pair programmer in the terminal"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "BonzaInsights"},
+]
+keywords = ["ai", "agent", "terminal", "coding", "llm", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "openai>=1.30",
+    "anthropic>=0.30",
+    "prompt-toolkit>=3.0",
+    "rich>=13.0",
+    "click>=8.0",
+    "pyyaml>=6.0",
+    "apscheduler>=3.10",
+    "tiktoken>=0.7",
+    "keyring>=25.0",
+    "gitpython>=3.1",
+    "pathspec>=0.12",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40", "beautifulsoup4>=4.12"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "mypy>=1.10", "ruff>=0.4"]
+all = ["mragent[browser,dev]"]
+
+[project.scripts]
+mr = "mragent.cli:main"
+mragent = "mragent.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/BonzaInsights/mragent"
+Repository = "https://github.com/BonzaInsights/mragent"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mragent"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
