@@ -50,6 +50,7 @@ def setup():
 @click.option("--project", "-p", default="", help="Filter by project path")
 def history(project: str):
     """Browse and search chat history."""
+    import asyncio
     from mragent.tui.output import Output
     from mragent.history.store import ChatStore
     from mragent.history.browser import HistoryBrowser
@@ -58,7 +59,7 @@ def history(project: str):
     store = ChatStore()
     browser = HistoryBrowser(store, output)
 
-    session_id = browser.browse(project_path=project)
+    session_id = asyncio.run(browser.browse(project_path=project))
     if session_id:
         browser.view_session(session_id)
 

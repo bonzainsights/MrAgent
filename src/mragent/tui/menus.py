@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import sys
 from typing import Any
 
@@ -63,12 +65,28 @@ async def arrow_select(
 
     selected_index = 0
     result: list[Any | None] = [None]
+    scroll_offset = 0
+
+    # Calculate visible window size based on terminal height
+    # Reserve lines for: header (2), hint (2), scroll indicators (2), padding (1)
+    term_rows = shutil.get_terminal_size((80, 24)).lines
+    max_visible = max(5, term_rows - 7)  # At least 5 items visible
 
     # Find first enabled item
     for i, item in enumerate(items):
         if item.enabled:
             selected_index = i
             break
+
+    def _adjust_scroll():
+        """Keep selected_index visible within the scroll window."""
+        nonlocal scroll_offset
+        if selected_index < scroll_offset:
+            scroll_offset = selected_index
+        elif selected_index >= scroll_offset + max_visible:
+            scroll_offset = selected_index - max_visible + 1
+
+    _adjust_scroll()
 
     kb = KeyBindings()
 
@@ -80,6 +98,7 @@ async def arrow_select(
         while idx >= 0:
             if items[idx].enabled:
                 selected_index = idx
+                _adjust_scroll()
                 break
             idx -= 1
 
@@ -91,8 +110,55 @@ async def arrow_select(
         while idx < len(items):
             if items[idx].enabled:
                 selected_index = idx
+                _adjust_scroll()
                 break
             idx += 1
+
+    @kb.add("pageup")
+    def page_up(event):
+        nonlocal selected_index
+        target = max(0, selected_index - max_visible)
+        # Find nearest enabled item at or after target
+        idx = target
+        while idx < selected_index:
+            if items[idx].enabled:
+                selected_index = idx
+                _adjust_scroll()
+                return
+            idx += 1
+
+    @kb.add("pagedown")
+    def page_down(event):
+        nonlocal selected_index
+        target = min(len(items) - 1, selected_index + max_visible)
+        # Find nearest enabled item at or before target
+        idx = target
+        while idx > selected_index:
+            if items[idx].enabled:
+                selected_index = idx
+                _adjust_scroll()
+                return
+            idx -= 1
+
+    @kb.add("home")
+    @kb.add("g")
+    def go_top(event):
+        nonlocal selected_index
+        for i, item in enumerate(items):
+            if item.enabled:
+                selected_index = i
+                _adjust_scroll()
+                break
+
+    @kb.add("end")
+    @kb.add("G")
+    def go_bottom(event):
+        nonlocal selected_index
+        for i in range(len(items) - 1, -1, -1):
+            if items[i].enabled:
+                selected_index = i
+                _adjust_scroll()
+                break
 
     @kb.add("enter")
     def select(event):
@@ -108,10 +174,21 @@ async def arrow_select(
 
     def get_formatted_text() -> FormattedText:
         lines: list[tuple[str, str]] = []
-        lines.append(("class:header", f"  {title}\n"))
+        total = len(items)
+        visible_end = min(scroll_offset + max_visible, total)
+
+        # Header with item count
+        lines.append(("class:header", f"  {title}"))
+        lines.append(("class:detail", f"  ({selected_index + 1}/{total})\n"))
         lines.append(("", "\n"))
 
-        for i, item in enumerate(items):
+        # Scroll-up indicator
+        if scroll_offset > 0:
+            lines.append(("class:hint", f"    ▲ {scroll_offset} more above\n"))
+
+        # Render only visible items
+        for i in range(scroll_offset, visible_end):
+            item = items[i]
             is_selected = i == selected_index
             prefix = f"  {ICONS['arrow_right']} " if is_selected else "    "
 
@@ -136,6 +213,11 @@ async def arrow_select(
                 lines.append((status_style, f"  {icon} {item.status}"))
 
             lines.append(("", "\n"))
+
+        # Scroll-down indicator
+        remaining_below = total - visible_end
+        if remaining_below > 0:
+            lines.append(("class:hint", f"    ▼ {remaining_below} more below\n"))
 
         lines.append(("", "\n"))
         lines.append(("class:hint", f"  {hint}\n"))

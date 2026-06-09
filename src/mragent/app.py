@@ -67,7 +67,7 @@ class MrAgentApp:
         # Main chat loop
         while True:
             try:
-                user_input = self.input.get_input()
+                user_input = await self.input.get_input()
                 if user_input is None:
                     self.output.info("Goodbye!")
                     break

@@ -19,6 +19,7 @@ SLASH_COMMANDS = [
     "/help",
     "/provider",
     "/model",
+    "/keys",
     "/history",
     "/resume",
     "/cost",
@@ -80,22 +81,22 @@ class InputHandler:
             enable_history_search=True,
         )
 
-    def get_input(self, prompt_text: str = "") -> str | None:
+    async def get_input(self, prompt_text: str = "") -> str | None:
         """Get user input. Returns None on EOF/Ctrl+D."""
         prompt = prompt_text or f"You {ICONS['user']} "
         try:
-            text = self._session.prompt(
+            text = await self._session.prompt_async(
                 [("class:prompt", prompt)],
             )
             return text.strip() if text else None
         except (EOFError, KeyboardInterrupt):
             return None
 
-    def get_multiline_input(self, prompt_text: str = "") -> str | None:
+    async def get_multiline_input(self, prompt_text: str = "") -> str | None:
         """Get multi-line input (Escape+Enter for newlines, Enter to submit)."""
         prompt = prompt_text or f"You {ICONS['user']} "
         try:
-            text = self._session.prompt(
+            text = await self._session.prompt_async(
                 [("class:prompt", prompt)],
                 multiline=True,
             )

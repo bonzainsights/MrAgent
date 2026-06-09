@@ -7,8 +7,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-import keyring
-
 from mragent.config.defaults import (
     APP_DIR,
     CONFIG_FILE,
@@ -32,7 +30,7 @@ except ImportError:
     tomli_w = None  # type: ignore[assignment]
 
 
-KEYRING_SERVICE = "mragent"
+SECRETS_FILE = APP_DIR / ".secrets.toml"
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -52,8 +50,10 @@ class Settings:
     def __init__(self, config_path: Path | None = None):
         self.config_path = config_path or CONFIG_FILE
         self._config: dict[str, Any] = {}
+        self._secrets: dict[str, str] = {}
         self._ensure_dirs()
         self.load()
+        self._load_secrets()
 
     def _ensure_dirs(self) -> None:
         """Create application directories if they don't exist."""
@@ -154,10 +154,30 @@ class Settings:
         """Return full config dict."""
         return self._config
 
+    # ── Secrets File ─────────────────────────────────────────────────────
+
+    def _load_secrets(self) -> None:
+        """Load API keys from the local secrets file."""
+        if SECRETS_FILE.exists():
+            try:
+                with open(SECRETS_FILE, "rb") as f:
+                    data = tomllib.load(f)
+                self._secrets = {k: str(v) for k, v in data.items() if v}
+            except Exception:
+                self._secrets = {}
+
+    def _save_secrets(self) -> None:
+        """Save API keys to the local secrets file with restricted permissions."""
+        SECRETS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        lines = [f'{k} = "{v}"' for k, v in self._secrets.items() if v]
+        SECRETS_FILE.write_text("\n".join(lines) + "\n")
+        # Restrict file permissions — owner read/write only (chmod 600)
+        SECRETS_FILE.chmod(0o600)
+
     # ── API Key Management ──────────────────────────────────────────────
 
     def get_api_key(self, provider_name: str) -> str:
-        """Get API key for a provider. Checks: env var → keyring → config file."""
+        """Get API key for a provider. Checks: env var → secrets file → config file."""
         meta = PROVIDER_META.get(provider_name, {})
 
         # 1. Check environment variable
@@ -167,26 +187,18 @@ class Settings:
             if env_value:
                 return env_value
 
-        # 2. Check keyring (secure storage)
-        try:
-            stored = keyring.get_password(KEYRING_SERVICE, provider_name)
-            if stored:
-                return stored
-        except Exception:
-            pass
+        # 2. Check secrets file (secure local storage)
+        if provider_name in self._secrets and self._secrets[provider_name]:
+            return self._secrets[provider_name]
 
         # 3. Check config file (least preferred)
         config_key = self.get("providers", provider_name, "api_key", default="")
         return config_key or ""
 
     def set_api_key(self, provider_name: str, api_key: str) -> None:
-        """Store API key securely in keyring."""
-        try:
-            keyring.set_password(KEYRING_SERVICE, provider_name, api_key)
-        except Exception:
-            # Fallback: store in config (less secure)
-            self.set("providers", provider_name, "api_key", api_key)
-            self.save()
+        """Store API key in the local secrets file."""
+        self._secrets[provider_name] = api_key
+        self._save_secrets()
 
     def has_api_key(self, provider_name: str) -> bool:
         """Check if a provider has an API key configured."""
