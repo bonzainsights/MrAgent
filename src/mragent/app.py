@@ -245,6 +245,9 @@ class MrAgentApp:
         elif cmd == "/export":
             self._export_chat(args)
 
+        elif cmd == "/keys":
+            await self._manage_keys()
+
         elif cmd == "/cron":
             self._manage_cron()
 
@@ -258,6 +261,7 @@ class MrAgentApp:
             [
                 ["/provider", "Switch AI provider"],
                 ["/model", "Switch model"],
+                ["/keys", "Manage API keys (add/edit/remove)"],
                 ["/history", "Browse chat history"],
                 ["/resume <id>", "Resume an old chat session"],
                 ["/cost", "Show token usage & cost"],
@@ -299,6 +303,106 @@ class MrAgentApp:
                 self.registry.active_display_name,
                 self.registry.active_model,
             )
+
+    async def _manage_keys(self) -> None:
+        """Interactive API key management — add, edit, or remove keys."""
+        from mragent.tui.menus import MenuItem, arrow_select
+
+        while True:
+            providers = self.registry.get_available_providers()
+            items = []
+
+            for p in providers:
+                name = p["name"]
+                display = p["display_name"]
+
+                if not p["requires_api_key"]:
+                    items.append(MenuItem(
+                        label=display,
+                        value=name,
+                        detail="No API key needed",
+                        status="Local",
+                        status_ok=True,
+                        enabled=False,
+                    ))
+                    continue
+
+                current_key = self.settings.get_api_key(name)
+                if current_key:
+                    # Mask the key — show only last 4 chars
+                    masked = "•" * 8 + current_key[-4:]
+                    items.append(MenuItem(
+                        label=display,
+                        value=name,
+                        detail=masked,
+                        status="✏️  Edit",
+                        status_ok=True,
+                    ))
+                else:
+                    items.append(MenuItem(
+                        label=display,
+                        value=name,
+                        detail="Not configured",
+                        status="➕ Add",
+                        status_ok=False,
+                    ))
+
+            selected = await arrow_select(
+                "API Key Management",
+                items,
+                hint="↑↓ Navigate  ⏎ Edit key  d Delete key  q Back",
+            )
+
+            if selected is None:
+                break
+
+            provider_name = selected
+            meta = PROVIDER_META.get(provider_name, {})
+            current_key = self.settings.get_api_key(provider_name)
+
+            self.output.console.print()
+            self.output.console.print(
+                f"  [heading]{meta.get('display_name', provider_name)}[/]"
+            )
+            if current_key:
+                masked = "•" * 8 + current_key[-4:]
+                self.output.console.print(f"  [dim]Current key: {masked}[/]")
+
+            setup_url = meta.get("setup_url", "")
+            if setup_url:
+                self.output.console.print(f"  [info]Get key at:[/] [dim]{setup_url}[/]")
+
+            env_var = meta.get("env_var", "")
+            if env_var:
+                self.output.console.print(
+                    f"  [dim]Or set env var: export {env_var}=your_key[/]"
+                )
+
+            self.output.console.print(
+                "  [dim]Press Enter with empty input to cancel, 'delete' to remove[/]"
+            )
+
+            try:
+                new_key = input("  Enter API key: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                self.output.console.print()
+                continue
+
+            if not new_key:
+                continue
+            elif new_key.lower() == "delete":
+                self.settings.set_api_key(provider_name, "")
+                # Also clear from secrets
+                if provider_name in self.settings._secrets:
+                    del self.settings._secrets[provider_name]
+                    self.settings._save_secrets()
+                self.output.success(f"API key removed for {meta.get('display_name', provider_name)}")
+            else:
+                self.settings.set_api_key(provider_name, new_key)
+                self.output.success(f"API key updated for {meta.get('display_name', provider_name)}")
+
+                # Clear cached provider so it gets recreated with new key
+                self.registry._providers.pop(provider_name, None)
 
     async def _browse_history(self) -> None:
         """Browse chat history."""
