@@ -49,7 +49,7 @@ class MenuItem:
         self.enabled = enabled
 
 
-def arrow_select(
+async def arrow_select(
     title: str,
     items: list[MenuItem],
     hint: str = "↑↓ Navigate  ⏎ Select  q Quit",
@@ -155,18 +155,18 @@ def arrow_select(
         mouse_support=False,
     )
 
-    app.run()
+    await app.run_async()
     return result[0]
 
 
-def arrow_select_simple(
+async def arrow_select_simple(
     title: str,
     options: list[str],
     hint: str = "↑↓ Navigate  ⏎ Select  q Quit",
 ) -> str | None:
     """Simplified arrow-key menu for a list of string options."""
     items = [MenuItem(label=opt, value=opt) for opt in options]
-    return arrow_select(title, items, hint)
+    return await arrow_select(title, items, hint)
 
 
 def confirm_prompt(message: str, default: bool = False) -> bool:

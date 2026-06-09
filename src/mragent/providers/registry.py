@@ -72,7 +72,7 @@ class ProviderRegistry:
             })
         return result
 
-    def select_provider_interactive(self) -> str | None:
+    async def select_provider_interactive(self) -> str | None:
         """Show arrow-key menu to select a provider."""
         providers = self.get_available_providers()
         items = []
@@ -93,7 +93,7 @@ class ProviderRegistry:
                 enabled=True,  # Allow selecting unconfigured to set up
             ))
 
-        return arrow_select("Select Provider", items)
+        return await arrow_select("Select Provider", items)
 
     async def select_model_interactive(self, provider_name: str) -> str | None:
         """Show arrow-key menu to select a model from a provider."""
@@ -114,7 +114,7 @@ class ProviderRegistry:
             ))
 
         display_name = PROVIDER_META.get(provider_name, {}).get("display_name", provider_name)
-        return arrow_select(
+        return await arrow_select(
             f"Select Model ({display_name})",
             items,
             hint="↑↓ Navigate  ⏎ Select  / Search  b Back",

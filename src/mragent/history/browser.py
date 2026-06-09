@@ -17,7 +17,7 @@ class HistoryBrowser:
         self.store = store
         self.output = output
 
-    def browse(self, project_path: str = "") -> str | None:
+    async def browse(self, project_path: str = "") -> str | None:
         """Show interactive history browser. Returns session ID if user wants to resume."""
         sessions = self.store.list_sessions(limit=20, project_path=project_path)
 
@@ -39,7 +39,7 @@ class HistoryBrowser:
                 status_ok=True,
             ))
 
-        selected = arrow_select(
+        selected = await arrow_select(
             "Chat History",
             items,
             hint="↑↓ Navigate  ⏎ View  r Resume  d Delete  / Search  q Back",
@@ -76,7 +76,7 @@ class HistoryBrowser:
 
         self.output.divider()
 
-    def search(self, query: str) -> str | None:
+    async def search(self, query: str) -> str | None:
         """Search across all chat history."""
         results = self.store.search_messages(query, limit=20)
 
@@ -101,7 +101,7 @@ class HistoryBrowser:
                 detail=r.get("model", ""),
             ))
 
-        return arrow_select(f"Search: {query}", items)
+        return await arrow_select(f"Search: {query}", items)
 
     @staticmethod
     def _format_age(timestamp_str: str) -> str:

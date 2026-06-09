@@ -137,7 +137,7 @@ class MrAgentApp:
 
         while True:
             # Select provider
-            provider_name = self.registry.select_provider_interactive()
+            provider_name = await self.registry.select_provider_interactive()
             if provider_name is None:
                 return False
 
@@ -220,7 +220,7 @@ class MrAgentApp:
             await self._switch_model()
 
         elif cmd == "/history":
-            self._browse_history()
+            await self._browse_history()
 
         elif cmd == "/resume":
             await self._resume_session(args)
@@ -272,7 +272,7 @@ class MrAgentApp:
 
     async def _switch_provider(self) -> None:
         """Interactive provider switching."""
-        provider_name = self.registry.select_provider_interactive()
+        provider_name = await self.registry.select_provider_interactive()
         if provider_name:
             model_id = await self.registry.select_model_interactive(provider_name)
             if model_id:
@@ -300,16 +300,16 @@ class MrAgentApp:
                 self.registry.active_model,
             )
 
-    def _browse_history(self) -> None:
+    async def _browse_history(self) -> None:
         """Browse chat history."""
-        session_id = self.history_browser.browse()
+        session_id = await self.history_browser.browse()
         if session_id:
             self.history_browser.view_session(session_id)
 
     async def _resume_session(self, session_id: str) -> None:
         """Resume an old chat session."""
         if not session_id:
-            session_id = self.history_browser.browse()
+            session_id = await self.history_browser.browse()
         if not session_id:
             return
 
