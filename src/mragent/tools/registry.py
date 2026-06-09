@@ -57,6 +57,7 @@ def create_default_registry() -> ToolRegistry:
     )
     from mragent.tools.shell_tools import RunCommandTool
     from mragent.tools.search_tools import GrepTool, GlobTool
+    from mragent.tools.web_search import WebSearchTool, FetchURLTool
 
     registry.register(ReadFileTool())
     registry.register(WriteFileTool())
@@ -66,6 +67,10 @@ def create_default_registry() -> ToolRegistry:
     registry.register(GrepTool())
     registry.register(GlobTool())
 
+    # Web tools — always available (uses httpx, no optional deps)
+    registry.register(WebSearchTool())
+    registry.register(FetchURLTool())
+
     # Git tools (only if in a git repo)
     try:
         from mragent.tools.git_tools import GitStatusTool, GitDiffTool
@@ -74,12 +79,12 @@ def create_default_registry() -> ToolRegistry:
     except ImportError:
         pass
 
-    # Browser tools (optional dependency)
+    # Browser tools — optional Playwright-based (for JS-heavy pages)
     try:
-        from mragent.tools.browser_tools import BrowseURLTool, BrowseSearchTool
+        from mragent.tools.browser_tools import BrowseURLTool
         registry.register(BrowseURLTool())
-        registry.register(BrowseSearchTool())
     except ImportError:
         pass
 
     return registry
+
