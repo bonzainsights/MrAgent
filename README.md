@@ -3,7 +3,7 @@
 **Lightweight terminal AI coding agent — your AI pair programmer in the terminal.**
 
 ```
-pip install mragent
+pip install bonza-mragent
 mr
 ```
 
@@ -23,7 +23,7 @@ mr
 
 ```bash
 # Install
-pip install mragent
+pip install bonza-mragent
 
 # Run (first time shows interactive setup)
 mr
@@ -67,7 +67,7 @@ mr history
 ## Optional: Web Browsing
 
 ```bash
-pip install mragent[browser]
+pip install bonza-mragent[browser]
 ```
 
 ## License
